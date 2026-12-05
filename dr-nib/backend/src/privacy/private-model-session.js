@@ -1,4 +1,6 @@
 const HEX64=/^[0-9a-f]{64}$/;
+/** `no_unattested_accelerators` (ACI spec §8.3) replaced `gpu_attested`; gateways before the rename send only the old name. */
+const acceleratorClaim=claims=>claims.no_unattested_accelerators??claims.gpu_attested;
 /** The reviewed GLM provider commits its model-local name into TDX report_data.
  * This exact translation is not a generic alias or router-only acceptance. */
 export function privateModelSessionMatches(session,model){
@@ -11,7 +13,8 @@ export function privateModelSessionMatches(session,model){
   extra.model_id_from_report_data===true&&extra.report_data_nonce_matched===true&&
   extra.tls_spki_from_report_data===true&&extra.gpu_evidence_from_report_data===true&&
   extra.gpu_verified===true&&extra.tcb_status==='UpToDate'&&extra.tdx_debug_mode===false&&
-  ['tee_attested','gpu_attested','serving_software_known_good','tcb_up_to_date'].every(key=>session.claims[key]?.status==='asserted')&&
+  ['tee_attested','serving_software_known_good','tcb_up_to_date'].every(key=>session.claims[key]?.status==='asserted')&&
+  acceleratorClaim(session.claims)?.status==='asserted'&&
   /^sha256:[0-9a-f]{64}$/.test(session.evidence?.digest??'')&&
   session.endpoint==='https://ctf.armet.ai'&&session.channel_binding?.some(binding=>binding.type==='tls_spki_sha256'&&binding.origin===session.endpoint&&HEX64.test(binding.spki_sha256??''));
 }

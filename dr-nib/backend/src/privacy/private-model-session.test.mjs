@@ -14,6 +14,11 @@ test('alias does not admit unknown hardware, router scope, missing model binding
  const s=fixture();s.verifier_id='unknown';assert.equal(privateModelSessionMatches(s,model),false);
  const t=fixture();t.channel_binding=[];assert.equal(privateModelSessionMatches(t,model),false);
 });
+test('accelerator claim is read under its new name, falling back to gpu_attested only when the new name is absent',()=>{
+ const asserted={status:'asserted'};
+ const renamed=claims=>{const s=fixture();delete s.claims.gpu_attested;Object.assign(s.claims,claims);return s};
+ for(const [claims,want] of [[{no_unattested_accelerators:asserted},true],[{gpu_attested:asserted},true],[{no_unattested_accelerators:asserted,gpu_attested:asserted},true],[{no_unattested_accelerators:{status:'unknown'}},false],[{no_unattested_accelerators:{status:'unknown'},gpu_attested:asserted},false],[{},false]])assert.equal(privateModelSessionMatches(renamed(claims),model),want,JSON.stringify(claims));
+});
 test('existing exact canonical sessions retain their original matching behavior',()=>{
  assert.equal(privateModelSessionMatches({claims:{extra:{canonical_model_id:'qwen/qwen3.8-27b'}}},'qwen/qwen3.8-27b'),true);
  assert.equal(privateModelSessionMatches({},model),false);
